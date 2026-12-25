@@ -33,15 +33,39 @@ class SaveSubstate extends MusicBeatSubstate {
 		#if ios
 		MobileUtil.save(options.defaultSaveFile, options.saveExt.getDefault(Path.extension(options.defaultSaveFile)), data);
 		//will stay because can magically work later.
-        var fileDialog = new FileDialog();
-        fileDialog.onCancel.add(function() close());
-        fileDialog.onSave.add(function(str) {
-            close();
-        });
+		var fileDialog = new FileDialog();
+		fileDialog.onCancel.add(function() close());
+		fileDialog.onSave.add(function(str) {
+			close();
+		});
 
-        var fileBytes = Bytes.ofString(data);
-        fileDialog.save(fileBytes, options.saveExt.getDefault(Path.extension(options.defaultSaveFile)), options.defaultSaveFile);
-        #else
+		var fileBytes = Bytes.ofString(data);
+		fileDialog.save(fileBytes, options.saveExt.getDefault(Path.extension(options.defaultSaveFile)), options.defaultSaveFile);
+		#elseif android
+		var fileName = (options != null && options.defaultSaveFile != null) ? options.defaultSaveFile : "exported_file.json";
+		
+		// Pega o caminho ativo atual (Data, Media ou Memória Interna)
+		var baseDir = Sys.getCwd();
+		if (baseDir == null || baseDir == "") {
+			baseDir = Paths.getAssetsRoot();
+		}
+
+		// Corrige o bug do port que corta o /0/ quando está no modo Memória Interna
+		if (baseDir == "/storage/emulated" || baseDir == "/storage/emulated/") {
+			baseDir = "/storage/emulated/0/.CodenameEngine/";
+		} else if (StringTools.startsWith(baseDir, "/storage/emulated/") && !StringTools.startsWith(baseDir, "/storage/emulated/0/")) {
+			baseDir = StringTools.replace(baseDir, "/storage/emulated/", "/storage/emulated/0/");
+		}
+
+		if (!StringTools.endsWith(baseDir, "/") && !StringTools.endsWith(baseDir, "\\")) {
+			baseDir += "/";
+		}
+
+		var exportPath = baseDir + "exports/" + fileName;
+		CoolUtil.safeSaveFile(exportPath, data);
+		Logs.trace('Exported file to: ' + exportPath, INFO);
+		close();
+		#else
 		#if lime_funkin
 		FileDialog.saveFile(FlxG.stage.window, "Save File", (fileName:String, activeFilter:FileDialogFilter) -> {
 			CoolUtil.safeSaveFile(fileName, data);
